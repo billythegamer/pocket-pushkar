@@ -1,0 +1,7 @@
+{
+  "name": "pocket-pushkar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pocket Pushkar — a personalized AI companion web app for Somi, powered by Gemini API via Vercel serverless proxy."
+}

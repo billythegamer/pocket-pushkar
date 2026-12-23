@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Pushkar · AI</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #12101a;
+      --bg-card: #1b1726;
+      --bg-elevated: #241f33;
+      --accent-purple: #a78bfa;
+      --accent-amber: #fbbf24;
+      --text-main: #f5f3ff;
+      --text-muted: #a19bb8;
+      --bubble-bot: #231e33;
+      --bubble-user: #6d28d9;
+      --border-soft: rgba(167, 139, 250, 0.16);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #23193b 0%, var(--bg-main) 52%, #0d0b14 100%);
+      color: var(--text-main);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.25); border-radius: 999px; }
+    .bubble-in {
+      animation: popIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dot-bounce span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin: 0 2px;
+      border-radius: 999px;
+      background: #c4b5fd;
+      animation: bounce 1.2s infinite ease-in-out both;
+    }
+    .dot-bounce span:nth-child(1) { animation-delay: -0.32s; }
+    .dot-bounce span:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col">
+
+  <!-- Top Header -->
+  <header class="shrink-0 border-b border-[var(--border-soft)] bg-[#141120]/90 backdrop-blur-md px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="relative shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 via-purple-600 to-amber-400 flex items-center justify-center font-bold text-white shadow-lg shadow-purple-900/40">
+        P
+        <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#141120]" title="Available"></span>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-semibold truncate">Pocket Pushkar</h1>
+          <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-white/5 text-[var(--text-muted)] border border-white/10 shrink-0">AI</span>
+        </div>
+        <p id="statusSubtitle" class="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">Based on Pushkar's personality</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="privacyBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-emerald-400/25 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition flex items-center gap-1.5" title="Privacy details">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+        <span class="hidden sm:inline">Private</span>
+      </button>
+      <button id="tabChatBtn" type="button" class="text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-lg bg-violet-600 text-white transition">Chat</button>
+      <button id="tabConfigBtn" type="button" class="text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] text-violet-200 hover:bg-violet-500/25 border border-[var(--border-soft)] transition">Setup</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 min-h-0 flex flex-col relative">
+
+    <!-- CHAT VIEW -->
+    <section id="chatView" class="flex-1 min-h-0 flex flex-col max-w-3xl w-full mx-auto">
+      <div id="messagesList" class="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-3 sm:px-5 py-4 space-y-2.5"></div>
+
+      <div id="typingIndicator" class="hidden px-3 sm:px-5 pb-2">
+        <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl rounded-bl-sm bg-[var(--bubble-bot)] border border-[var(--border-soft)] text-xs text-violet-200">
+          <div class="dot-bounce"><span></span><span></span><span></span></div>
+          <span>typing…</span>
+        </div>
+      </div>
+
+      <div class="shrink-0 px-3 sm:px-5 pb-2 flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
+        <button type="button" data-prompt="Uth gaya sher" class="quick-chip shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] hover:bg-violet-500/25 border border-[var(--border-soft)] text-violet-200 transition">Uth gaya sher</button>
+        <button type="button" data-prompt="Kaun bol raha hai?" class="quick-chip shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] hover:bg-violet-500/25 border border-[var(--border-soft)] text-violet-200 transition">Kaun bol raha hai?</button>
+        <button type="button" data-prompt="I had a rough day today, feeling heavy" class="quick-chip shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] hover:bg-violet-500/25 border border-[var(--border-soft)] text-violet-200 transition">Rough day today</button>
+        <button type="button" data-prompt="Tell me a random weird science fact" class="quick-chip shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] hover:bg-violet-500/25 border border-[var(--border-soft)] text-violet-200 transition">Random fact</button>
+        <button type="button" data-prompt="Chai pee rahi hun after dinner" class="quick-chip shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] hover:bg-violet-500/25 border border-[var(--border-soft)] text-violet-200 transition">Post-dinner chai</button>
+      </div>
+
+      <form id="chatForm" class="shrink-0 p-3 sm:px-5 sm:pb-4 border-t border-[var(--border-soft)] bg-[#141120]/80 backdrop-blur-md">
+        <div class="flex items-end gap-2">
+          <textarea id="messageInput" rows="1" placeholder="Type a message in Hinglish or English…" class="flex-1 resize-none max-h-32 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-soft)] px-4 py-2.5 text-sm text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/60"></textarea>
+          <button id="sendBtn" type="submit" class="shrink-0 px-4 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-500 active:scale-95 text-white text-sm font-medium transition">Send</button>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+          <span id="contextMeter">0 messages · Keeping last 24 turns for smooth chats</span>
+          <div class="flex items-center gap-3">
+            <button id="exportChatBtn" type="button" class="hover:text-violet-200 transition">Export chat</button>
+            <button id="clearChatBtn" type="button" class="hover:text-rose-300 transition">Clear</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- SETUP VIEW -->
+    <section id="configView" class="hidden flex-1 min-h-0 overflow-y-auto scrollbar-thin px-3 sm:px-5 py-5">
+      <div class="max-w-3xl mx-auto space-y-5 pb-10">
+
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-soft)] p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold">Connection & Chat Settings</h2>
+              <p class="text-xs text-[var(--text-muted)] mt-0.5">When hosted on Vercel, your Gemini API key stays secret in server environment variables (<code class="text-violet-200">GEMINI_API_KEY</code>) — never exposed in the browser.</p>
+            </div>
+            <span id="modeBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-400/30">Server Proxy</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <label class="flex items-center justify-between gap-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-soft)] px-3 py-2.5 cursor-pointer">
+              <div>
+                <div class="text-xs font-medium">Multi-bubble texting</div>
+                <div class="text-[11px] text-[var(--text-muted)]">Splits playful replies into 2–3 short messages</div>
+              </div>
+              <input id="multiBubbleToggle" type="checkbox" checked class="w-4 h-4 accent-violet-500" />
+            </label>
+            <div class="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-soft)] px-3 py-2.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-medium">Context window</div>
+                <div class="text-[11px] text-[var(--text-muted)]">Recent turns kept so chats never break</div>
+              </div>
+              <select id="contextLimitSelect" class="rounded-lg bg-[#141120] border border-[var(--border-soft)] px-2 py-1 text-xs text-white">
+                <option value="16">16 msgs</option>
+                <option value="24" selected>24 msgs</option>
+                <option value="40">40 msgs</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-emerald-950/25 border border-emerald-400/25 p-4 sm:p-5 space-y-1.5">
+          <h2 class="text-sm font-semibold text-emerald-200">Privacy by Design</h2>
+          <p class="text-xs text-emerald-100/80 leading-relaxed">This app does <strong>not</strong> include hidden logging, covert monitoring, or unsubmitted-draft/keystroke tracking. Messages stay in Somi's own browser storage unless she deliberately clicks <em>Export chat</em> to share a conversation.</p>
+        </div>
+
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-soft)] p-4 sm:p-5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Optional Local Personality Override</h2>
+            <span class="text-[11px] text-[var(--text-muted)]">Leave empty to use server persona_prompt.md</span>
+          </div>
+          <textarea id="personaEditor" rows="7" placeholder="Leave blank to use the live persona_prompt.md deployed with the app…" class="w-full rounded-xl bg-[#120f1c] border border-[var(--border-soft)] p-3 text-xs font-mono text-violet-100 leading-relaxed placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/60 scrollbar-thin"></textarea>
+        </div>
+
+        <div class="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-soft)] p-4 sm:p-5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Optional Local Memories Override</h2>
+            <span class="text-[11px] text-[var(--text-muted)]">Leave empty to use server memories.md</span>
+          </div>
+          <textarea id="memoriesEditor" rows="7" placeholder="Leave blank to use the live memories.md deployed with the app…" class="w-full rounded-xl bg-[#120f1c] border border-[var(--border-soft)] p-3 text-xs font-mono text-violet-100 leading-relaxed placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500/60 scrollbar-thin"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="saveConfigBtn" type="button" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition">Save settings</button>
+          <button id="resetConfigBtn" type="button" class="px-3 py-2 rounded-xl text-xs text-[var(--text-muted)] hover:text-rose-300 transition">Clear overrides & reset</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Privacy Modal -->
+  <div id="privacyModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-soft)] p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">How Privacy Works Here</h3>
+        <button id="closePrivacyBtn" type="button" class="text-[var(--text-muted)] hover:text-white text-lg leading-none px-1">×</button>
+      </div>
+      <ul class="text-xs text-violet-100/90 space-y-2 list-disc pl-4 leading-relaxed">
+        <li>This is an <strong>AI companion</strong> styled after Pushkar's personality, humour, and Hinglish vibe — not the real Pushkar.</li>
+        <li>Your messages are stored locally in this browser only. There is <strong>no hidden admin viewer</strong>, no server-side chat logging, and no reading of unsent drafts.</li>
+        <li>Sent messages and recent context pass through a stateless server route to Google's Gemini API purely to generate the reply.</li>
+        <li>You can export or clear your chat history anytime.</li>
+      </ul>
+      <div class="pt-1 flex justify-end">
+        <button id="privacyOkBtn" type="button" class="px-4 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-medium shadow-xl"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      messages: 'somi_ai_messages_v2',
+      config: 'somi_ai_vercel_config_v1'
+    };
+
+    const defaultState = {
+      messages: [
+        {
+          id: 'welcome-1',
+          role: 'assistant',
+          text: 'hellluuuu sherni',
+          ts: Date.now() - 40000
+        }
+      ],
+      config: {
+        multiBubble: true,
+        contextLimit: 24,
+        personaOverride: '',
+        memoriesOverride: ''
+      }
+    };
+
+    let state = loadState();
+    let isGenerating = false;
+
+    const el = {
+      chatView: document.getElementById('chatView'),
+      configView: document.getElementById('configView'),
+      tabChatBtn: document.getElementById('tabChatBtn'),
+      tabConfigBtn: document.getElementById('tabConfigBtn'),
+      messagesList: document.getElementById('messagesList'),
+      typingIndicator: document.getElementById('typingIndicator'),
+      chatForm: document.getElementById('chatForm'),
+      messageInput: document.getElementById('messageInput'),
+      sendBtn: document.getElementById('sendBtn'),
+      statusSubtitle: document.getElementById('statusSubtitle'),
+      modeBadge: document.getElementById('modeBadge'),
+      contextMeter: document.getElementById('contextMeter'),
+      multiBubbleToggle: document.getElementById('multiBubbleToggle'),
+      contextLimitSelect: document.getElementById('contextLimitSelect'),
+      personaEditor: document.getElementById('personaEditor'),
+      memoriesEditor: document.getElementById('memoriesEditor'),
+      saveConfigBtn: document.getElementById('saveConfigBtn'),
+      resetConfigBtn: document.getElementById('resetConfigBtn'),
+      exportChatBtn: document.getElementById('exportChatBtn'),
+      clearChatBtn: document.getElementById('clearChatBtn'),
+      privacyBtn: document.getElementById('privacyBtn'),
+      privacyModal: document.getElementById('privacyModal'),
+      closePrivacyBtn: document.getElementById('closePrivacyBtn'),
+      privacyOkBtn: document.getElementById('privacyOkBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    function loadState() {
+      let messages = defaultState.messages.slice();
+      let config = { ...defaultState.config };
+      try {
+        const savedMsgs = localStorage.getItem(STORAGE_KEYS.messages);
+        if (savedMsgs) {
+          const parsed = JSON.parse(savedMsgs);
+          if (Array.isArray(parsed) && parsed.length > 0) messages = parsed;
+        }
+        const savedCfg = localStorage.getItem(STORAGE_KEYS.config);
+        if (savedCfg) {
+          const parsed = JSON.parse(savedCfg);
+          config = { ...config, ...parsed };
+        }
+      } catch (e) {}
+      return { messages, config };
+    }
+
+    function saveMessages() {
+      try { localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(state.messages)); } catch (e) {}
+    }
+
+    function saveConfig() {
+      try { localStorage.setItem(STORAGE_KEYS.config, JSON.stringify(state.config)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.toast.classList.add('hidden'), 2400);
+    }
+
+    function formatTime(ts) {
+      try { return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+      catch (e) { return ''; }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderMessages() {
+      el.messagesList.innerHTML = '';
+      state.messages.forEach((m, idx) => {
+        const isUser = m.role === 'user';
+        const prev = state.messages[idx - 1];
+        const showTime = !prev || prev.role !== m.role || (m.ts - prev.ts > 120000);
+
+        const row = document.createElement('div');
+        row.className = `flex flex-col ${isUser ? 'items-end' : 'items-start'} bubble-in`;
+
+        const bubble = document.createElement('div');
+        bubble.className = isUser
+          ? 'max-w-[82%] sm:max-w-[72%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[var(--bubble-user)] text-white text-sm leading-relaxed shadow-md shadow-purple-950/30 whitespace-pre-wrap break-words'
+          : 'max-w-[82%] sm:max-w-[72%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-[var(--bubble-bot)] border border-[var(--border-soft)] text-violet-50 text-sm leading-relaxed whitespace-pre-wrap break-words';
+        bubble.innerHTML = escapeHtml(m.text);
+
+        row.appendChild(bubble);
+        if (showTime) {
+          const meta = document.createElement('span');
+          meta.className = 'text-[10px] text-[var(--text-muted)] mt-1 px-1';
+          meta.textContent = formatTime(m.ts);
+          row.appendChild(meta);
+        }
+        el.messagesList.appendChild(row);
+      });
+      el.messagesList.scrollTop = el.messagesList.scrollHeight;
+      el.contextMeter.textContent = `${state.messages.length} messages · Keeping last ${state.config.contextLimit} turns for smooth chats`;
+    }
+
+    function syncConfigUI() {
+      el.multiBubbleToggle.checked = Boolean(state.config.multiBubble);
+      el.contextLimitSelect.value = String(state.config.contextLimit || 24);
+      el.personaEditor.value = state.config.personaOverride || '';
+      el.memoriesEditor.value = state.config.memoriesOverride || '';
+      el.statusSubtitle.textContent = "Based on Pushkar's personality";
+    }
+
+    function switchTab(tab) {
+      const showChat = tab === 'chat';
+      el.chatView.classList.toggle('hidden', !showChat);
+      el.configView.classList.toggle('hidden', showChat);
+      el.tabChatBtn.className = showChat
+        ? 'text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-lg bg-violet-600 text-white transition'
+        : 'text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] text-violet-200 hover:bg-violet-500/25 border border-[var(--border-soft)] transition';
+      el.tabConfigBtn.className = !showChat
+        ? 'text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-lg bg-violet-600 text-white transition'
+        : 'text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] text-violet-200 hover:bg-violet-500/25 border border-[var(--border-soft)] transition';
+    }
+
+    function generateDemoBubbles(userText) {
+      const t = userText.toLowerCase();
+      if (/rough|sad|heavy|upset|cry|anxious|scared|overthink|tired|exhausted|stress|not okay|bad day/.test(t)) {
+        return [
+          'hey, ruk ja thoda sa. jokes side pe — kya hua actually?',
+          'heavy heart leke akele mat baith. agar vent karna hai toh bata de, ya agar bas distract hona hai toh woh bhi chalega — I’m right here.'
+        ];
+      }
+      if (/kaun bol|prank|hello\?/.test(t)) {
+        return [
+          'Hello? Kaun bol raha hai? Somi ma’am hai kya?',
+          'haan ji school se complaint aayi hai aapke khilaaf…',
+          'apparently nursery ke bacche phir se bol rahe hain ki ma’am ne zyada slay kar diya aaj'
+        ];
+      }
+      if (/uth gaya|good ?morning|morning|sher|sherni/.test(t)) {
+        return [
+          'UTH GAYA SHER',
+          'okay fine… barely, par aapke liye reporting on duty madam ji',
+          'aaj kya scene hai? breakfast hua ya seedha chai?'
+        ];
+      }
+      if (/chai|doodh|milk|unc/.test(t)) {
+        return [
+          'haa haa post-dinner chai chal rahi hogi',
+          'aur phir mere doodh ko unc coded bolna hai',
+          'classic somi behaviour 😭'
+        ];
+      }
+      if (/fact|science|history|philosophy|space|cosmos|random|animal|seal/.test(t)) {
+        return [
+          'achha sun — octopus ke paas teen hearts hote hain, aur jab woh swim karta hai na toh jo heart body ko blood deta hai woh literally ruk jaata hai.',
+          'matlab cardio is basically emotional damage for octopuses too. kind of relatable tbh.'
+        ];
+      }
+      const playfulSets = [
+        ['WAIT', 'maine soch liya', 'agar hum dono ko island pe chhod dein toh cockroach dekh ke main pehle bhaagunga aur tum mujhe judge karogi'],
+        ['achha sun', 'random sawaal of the day', 'tumhare dimaag mein abhi kaunsa scene chal raha hai — burrito mode ya full chaos mode?'],
+        ['YES MAAM', 'noted!', 'ab batao koi chai-level gossip hai ya phir se peaceful Overthinking Club chal raha hai?']
+      ];
+      return playfulSets[Math.floor(Math.random() * playfulSets.length)];
+    }
+
+    async function callServerChat(history) {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: history,
+          multiBubble: state.config.multiBubble,
+          contextLimit: state.config.contextLimit,
+          personaOverride: state.config.personaOverride,
+          memoriesOverride: state.config.memoriesOverride
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || `HTTP ${res.status}`);
+      }
+      if (!Array.isArray(data?.bubbles) || data.bubbles.length === 0) {
+        throw new Error('Empty response from server.');
+      }
+      return data.bubbles;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function handleSend(text) {
+      const cleaned = text.trim();
+      if (!cleaned || isGenerating) return;
+
+      isGenerating = true;
+      el.sendBtn.disabled = true;
+      el.sendBtn.classList.add('opacity-50');
+      el.messageInput.value = '';
+      el.messageInput.style.height = 'auto';
+
+      state.messages.push({ id: `u-${Date.now()}`, role: 'user', text: cleaned, ts: Date.now() });
+      saveMessages();
+      renderMessages();
+
+      el.typingIndicator.classList.remove('hidden');
+      el.messagesList.scrollTop = el.messagesList.scrollHeight;
+
+      try {
+        let bubbles;
+        if (window.location.protocol === 'file:') {
+          await sleep(600);
+          bubbles = generateDemoBubbles(cleaned);
+          if (!state.config.multiBubble) bubbles = [bubbles.join('\n')];
+          el.modeBadge.textContent = 'Local Demo';
+          el.modeBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-200 border border-amber-300/30';
+        } else {
+          bubbles = await callServerChat(state.messages);
+        }
+
+        for (let i = 0; i < bubbles.length; i++) {
+          if (i > 0) {
+            el.typingIndicator.classList.remove('hidden');
+            el.messagesList.scrollTop = el.messagesList.scrollHeight;
+            await sleep(550 + Math.min(600, bubbles[i].length * 10));
+          }
+          el.typingIndicator.classList.add('hidden');
+          state.messages.push({
+            id: `a-${Date.now()}-${i}`,
+            role: 'assistant',
+            text: bubbles[i],
+            ts: Date.now()
+          });
+          saveMessages();
+          renderMessages();
+        }
+      } catch (err) {
+        el.typingIndicator.classList.add('hidden');
+        state.messages.push({
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          text: `arre server error aa gaya: ${err.message}`,
+          ts: Date.now()
+        });
+        saveMessages();
+        renderMessages();
+      } finally {
+        el.typingIndicator.classList.add('hidden');
+        isGenerating = false;
+        el.sendBtn.disabled = false;
+        el.sendBtn.classList.remove('opacity-50');
+      }
+    }
+
+    function downloadText(filename, content, mime = 'text/plain') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    el.tabChatBtn.addEventListener('click', () => switchTab('chat'));
+    el.tabConfigBtn.addEventListener('click', () => switchTab('config'));
+
+    el.chatForm.addEventListener('submit', e => {
+      e.preventDefault();
+      handleSend(el.messageInput.value);
+    });
+
+    el.messageInput.addEventListener('input', () => {
+      el.messageInput.style.height = 'auto';
+      el.messageInput.style.height = `${Math.min(128, el.messageInput.scrollHeight)}px`;
+    });
+
+    el.messageInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend(el.messageInput.value);
+      }
+    });
+
+    document.querySelectorAll('.quick-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        handleSend(btn.getAttribute('data-prompt') || '');
+      });
+    });
+
+    el.saveConfigBtn.addEventListener('click', () => {
+      state.config = {
+        multiBubble: el.multiBubbleToggle.checked,
+        contextLimit: Number(el.contextLimitSelect.value || 24),
+        personaOverride: el.personaEditor.value.trim(),
+        memoriesOverride: el.memoriesEditor.value.trim()
+      };
+      saveConfig();
+      syncConfigUI();
+      renderMessages();
+      showToast('Settings saved locally');
+    });
+
+    el.resetConfigBtn.addEventListener('click', () => {
+      state.config = { ...defaultState.config };
+      saveConfig();
+      syncConfigUI();
+      renderMessages();
+      showToast('Cleared overrides & reset');
+    });
+
+    el.exportChatBtn.addEventListener('click', () => {
+      const transcript = state.messages
+        .map(m => `[${formatTime(m.ts)}] ${m.role === 'user' ? 'Somi' : 'Pocket Pushkar'}: ${m.text}`)
+        .join('\n');
+      downloadText('somi_companion_chat.txt', transcript, 'text/plain');
+      showToast('Chat exported');
+    });
+
+    el.clearChatBtn.addEventListener('click', () => {
+      state.messages = defaultState.messages.slice();
+      saveMessages();
+      renderMessages();
+      showToast('Chat cleared');
+    });
+
+    function togglePrivacy(open) {
+      el.privacyModal.classList.toggle('hidden', !open);
+    }
+    el.privacyBtn.addEventListener('click', () => togglePrivacy(true));
+    el.closePrivacyBtn.addEventListener('click', () => togglePrivacy(false));
+    el.privacyOkBtn.addEventListener('click', () => togglePrivacy(false));
+    el.privacyModal.addEventListener('click', e => {
+      if (e.target === el.privacyModal) togglePrivacy(false);
+    });
+
+    syncConfigUI();
+    renderMessages();
+  </script>
+</body>
+</html>
